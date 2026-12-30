@@ -1,0 +1,8 @@
+homeassistant==2026.12.4
+pytest-homeassistant-custom-component==0.13.375
+cryptography
+ruff==0.17.8
+# Needed to import Home Assistant's camera and stream.
+av==19.0.2
+PyTurboJPEG==1.8.3
+home-assistant-frontend==20261125.7

@@ -1,0 +1,2 @@
+network:
+  8765/tcp: Server, over HTTPS. Not needed by this Home Assistant; open it only to use the server from another one

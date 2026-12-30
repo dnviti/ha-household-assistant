@@ -1,0 +1,767 @@
+{
+  "title": "Household Assistant",
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Connect the household server",
+        "description": "The assistant needs its own server: the Home Assistant app “Household Assistant”, or the Docker containers. With the app this page is not needed: Home Assistant finds it by itself.\n\nAfter this step you will compare the certificate and choose who runs the model.",
+        "data": {
+          "url": "Address of the server",
+          "token": "Token of the server"
+        },
+        "data_description": {
+          "url": "An https address with its port, for example {example}",
+          "token": "Shown on the server by: docker compose exec server household-pairing"
+        }
+      },
+      "hassio_confirm": {
+        "title": "Household Assistant from the app",
+        "description": "Do you want to connect the assistant to the app {app}? Afterwards you will choose who runs the model."
+      },
+      "reconfigure": {
+        "title": "What do you want to change?",
+        "menu_options": {
+          "provider": "Provider, keys and models",
+          "preferences": "Language, voice and spending limit",
+          "connection": "Connection with the server"
+        }
+      },
+      "connection": {
+        "title": "Change the connection with the server",
+        "description": "After Submit you will see the certificate to confirm.",
+        "data": {
+          "url": "Address of the server",
+          "token": "Token of the server"
+        },
+        "data_description": {
+          "token": "Leave it empty to keep the current one."
+        }
+      },
+      "certificate": {
+        "title": "Check the certificate",
+        "description": "The server shows this SHA-256 fingerprint:\n\n`{fingerprint}`\n\nCompare it with the one printed on the server. From now on any other certificate will be refused.",
+        "data": {
+          "matches": "The two fingerprints are identical"
+        }
+      },
+      "provider": {
+        "title": "Provider of the model",
+        "description": "Who processes the questions. Every provider has its own key: when you change, the other one stays saved.",
+        "data": {
+          "provider": "Provider"
+        },
+        "data_description": {
+          "provider": "Listening to a speaker and reading answers aloud need Mistral, as provider or as fallback."
+        }
+      },
+      "key": {
+        "title": "Key and model",
+        "description": "Provider: **{provider}**. The key is created on {keys_page}. It stays in Home Assistant; the server keeps it only in memory.",
+        "data": {
+          "api_key": "API key",
+          "model": "Model"
+        },
+        "data_description": {
+          "api_key": "If a key is already saved, leave this empty to keep it. Without a key the assistant does not answer; you can add it later.",
+          "model": "If you empty it, the recommended one comes back."
+        }
+      },
+      "fallback": {
+        "title": "Fallback model",
+        "description": "If **{main}** does not answer, has no credit left or refuses the key, **{provider}** can answer instead. With the next message {main} is tried again. The key is created on {keys_page}.",
+        "data": {
+          "fallback": "Fallback",
+          "api_key": "API key of {provider}",
+          "model": "Model of {provider}"
+        },
+        "data_description": {
+          "api_key": "Only needed if you choose the fallback. If a key is already saved, leave this empty to keep it.",
+          "model": "If you empty it, the recommended one comes back."
+        }
+      },
+      "preferences": {
+        "title": "Language, voice and spending limit",
+        "data": {
+          "language": "Language of the household",
+          "reading_voice": "Voice that reads the answers",
+          "monthly_limit_usd": "Spending limit per month",
+          "tidy_up": "Nightly tidy-up of the archive"
+        },
+        "data_description": {
+          "language": "Everybody gets answers in the language of their own profile. This one is for what has no reader yet, like the nightly tidy-up.",
+          "reading_voice": "Empty: the usual voice of each language. You can also write the identifier of a voice of your Mistral account.",
+          "monthly_limit_usd": "When it is reached the assistant stops until the next month. It is an estimate in dollars, because providers bill in dollars; set a limit with the provider too.",
+          "tidy_up": "At night the model looks for duplicates and contradictions and leaves proposals, which somebody then applies or ignores. It costs a few cents."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Token of the server refused",
+        "description": "The server does not accept the saved token any more. Enter the new one.",
+        "data": {
+          "token": "Token of the server"
+        }
+      },
+      "reauth_key": {
+        "title": "Key of the model refused",
+        "description": "**{provider}** does not accept the saved key. Create a new one on {keys_page}. If there is a fallback, it answers in the meantime.",
+        "data": {
+          "api_key": "API key"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Write an https address with its port, and nothing after it.",
+      "server_unreachable": "The server does not answer at this address.",
+      "different_certificate": "The certificate is not the one that was confirmed. Start the check again.",
+      "wrong_token": "The server refuses the token.",
+      "server_error": "The server answered with an error. Look at its log.",
+      "configuration_refused": "The server refuses these settings. The reason is in the Home Assistant log.",
+      "not_confirmed": "Confirm only if the two fingerprints are identical.",
+      "key_empty": "Write the key of this provider.",
+      "fallback_key_empty": "The fallback needs its own key. Otherwise choose “None”."
+    },
+    "abort": {
+      "already_configured": "It is already set up.",
+      "invalid_discovery_info": "The app sent incomplete data. Update it and restart it.",
+      "reconfigure_successful": "Change saved.",
+      "reauth_successful": "Saved. The assistant can start again."
+    }
+  },
+  "config_subentries": {
+    "mcp_server": {
+      "initiate_flow": {
+        "user": "Add an MCP server",
+        "reconfigure": "Change the MCP server"
+      },
+      "entry_type": "MCP server",
+      "step": {
+        "user": {
+          "title": "MCP server",
+          "description": "Tools of another server that the assistant may use in the chat, never from a speaker. What they do cannot be undone from the chat, and **a tool that controls devices would skip every confirmation: do not add one**.",
+          "data": {
+            "name": "Name",
+            "url": "Address",
+            "token": "Token",
+            "tools": "Tools that can be used"
+          },
+          "data_description": {
+            "name": "Only lower-case letters and digits, for example weather.",
+            "url": "Reached by the household server, for example {example}",
+            "token": "Sent as a bearer token. Empty if the server does not ask for one; when you change the server it has to be written again.",
+            "tools": "The exact names, one per line. All the others stay closed."
+          }
+        },
+        "reconfigure": {
+          "title": "MCP server",
+          "description": "Tools of another server that the assistant may use in the chat, never from a speaker. What they do cannot be undone from the chat, and **a tool that controls devices would skip every confirmation: do not add one**.",
+          "data": {
+            "name": "Name",
+            "url": "Address",
+            "token": "Token",
+            "tools": "Tools that can be used"
+          },
+          "data_description": {
+            "name": "Only lower-case letters and digits, for example weather.",
+            "url": "Reached by the household server, for example {example}",
+            "token": "Sent as a bearer token. Empty if the server does not ask for one; when you change the server it has to be written again.",
+            "tools": "The exact names, one per line. All the others stay closed."
+          }
+        }
+      },
+      "error": {
+        "invalid_name": "Only lower-case letters and digits, at most 30.",
+        "name_taken": "There is already a server with this name.",
+        "invalid_server_url": "Write an http or https address, without user and password.",
+        "no_tools": "Write at least one tool.",
+        "invalid_tools": "Only letters, digits, underscores and hyphens in each name, and at most 50 tools.",
+        "invalid_token": "Only printable characters, without spaces and accents."
+      },
+      "abort": {
+        "too_many_servers": "There can be at most {limit}.",
+        "reconfigure_successful": "Change saved."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "What do you want to change?",
+        "menu_options": {
+          "control": "What can be controlled",
+          "reminders": "Reminders of due dates",
+          "cameras": "Cameras (Frigate)",
+          "pages": "Pages and access"
+        }
+      },
+      "control": {
+        "title": "What can be controlled",
+        "description": "Without any choice, clear lights, media players, fans and vacuums run at once and everything else asks for a confirmation. Here you can change that for single entities; the labels “assistant: no confirmation”, “assistant: ask” and “assistant: never” do the same. When they disagree the most careful one counts.",
+        "data": {
+          "run_entities": "Run at once",
+          "ask_entities": "Always ask",
+          "never_entities": "Can never be controlled"
+        },
+        "data_description": {
+          "run_entities": "Locks, front doors and scripts ask for a confirmation anyway.",
+          "ask_entities": "For example a light that must not go off by mistake.",
+          "never_entities": "For example the internal values of an automation. Groups, scenes and scripts that contain them are closed too."
+        }
+      },
+      "reminders": {
+        "title": "Reminders of due dates",
+        "description": "Once a day the saved due dates are checked: one reminder in advance and one on the day.",
+        "data": {
+          "notify": "Whom to remind",
+          "time": "Time of the check",
+          "days_before": "How many days before"
+        },
+        "data_description": {
+          "notify": "If you choose nobody, no reminder is sent."
+        }
+      },
+      "cameras": {
+        "title": "Cameras (Frigate)",
+        "description": "With Frigate the assistant can look for events and look at the cameras. Everybody only sees the cameras they can see in Home Assistant. The pictures it looks at go to the provider of the model.",
+        "data": {
+          "frigate_url": "Address of Frigate"
+        },
+        "data_description": {
+          "frigate_url": "As the household server reaches it, for example {example}. Empty: no cameras."
+        }
+      },
+      "pages": {
+        "title": "Pages and access",
+        "data": {
+          "show_panel": "Assistant in the sidebar",
+          "title": "Name of the assistant page",
+          "show_recipes": "Recipes in the sidebar",
+          "admin_only": "Only for administrators"
+        },
+        "data_description": {
+          "show_panel": "The card for the dashboards works anyway.",
+          "admin_only": "The other users can use neither the pages nor the card."
+        }
+      }
+    },
+    "error": {
+      "entity_twice": "Every entity can be in one list only.",
+      "invalid_frigate_url": "Write an http or https address with its port, without user, password and path."
+    }
+  },
+  "selector": {
+    "provider": {
+      "options": {
+        "mistral": "Mistral",
+        "google": "Google Gemini",
+        "none": "None"
+      }
+    }
+  },
+  "issues": {
+    "different_certificate": {
+      "title": "The household server has a different certificate",
+      "description": "The certificate is not the confirmed one, so Home Assistant does not connect any more. If you renewed it yourself, open Settings → Devices & services → Household Assistant → Reconfigure → Connection with the server and confirm the new fingerprint. If you did not change it, check the server before confirming."
+    }
+  },
+  "exceptions": {
+    "error_unknown": {
+      "message": "Something did not work. Try again in a moment."
+    },
+    "error_server_error": {
+      "message": "The household server could not answer. Try again in a moment."
+    },
+    "error_server_unreachable": {
+      "message": "The household server does not answer. Try again in a moment."
+    },
+    "error_different_certificate": {
+      "message": "The certificate of the household server is not the confirmed one, so there is no connection. If it was changed on purpose, reconfigure Household Assistant."
+    },
+    "error_wrong_token": {
+      "message": "The household server refuses the token. An administrator has to update it in Settings → Devices & services."
+    },
+    "error_key_missing": {
+      "message": "The assistant has to be set up by whoever manages Home Assistant."
+    },
+    "error_configuration_missing": {
+      "message": "The assistant is not ready yet. Try again in a moment."
+    },
+    "error_not_loaded": {
+      "message": "Household Assistant is not active in Home Assistant."
+    },
+    "error_admin_only": {
+      "message": "The assistant is reserved to the administrators of Home Assistant."
+    },
+    "error_invalid_answer": {
+      "message": "The household server gave an answer that cannot be used."
+    },
+    "error_invalid_request": {
+      "message": "The request cannot be read."
+    },
+    "error_conversation_busy": {
+      "message": "I am still answering the previous message."
+    },
+    "error_not_found": {
+      "message": "It does not exist any more."
+    },
+    "error_no_answer": {
+      "message": "No answer is arriving."
+    },
+    "error_command_gone": {
+      "message": "This command is not waiting any more: ask for it again."
+    },
+    "error_interrupted": {
+      "message": "Answer stopped."
+    },
+    "error_timeout": {
+      "message": "It took me too long: try again in a moment."
+    },
+    "error_voice_unavailable": {
+      "message": "I cannot prepare the voice."
+    },
+    "error_attachment_too_large": {
+      "message": "The file is larger than 25 MB."
+    },
+    "error_recording_too_large": {
+      "message": "The recording is larger than 8 MB."
+    },
+    "error_recipe_too_long": {
+      "message": "The recipe is too long."
+    },
+    "error_text_too_long": {
+      "message": "The message is longer than {limit} characters."
+    },
+    "error_too_many_attachments": {
+      "message": "At most {limit} attachments per message."
+    },
+    "error_empty_message": {
+      "message": "Write something or add an attachment."
+    },
+    "error_file_missing": {
+      "message": "The file to send is missing."
+    },
+    "panel_title": {
+      "message": "Assistant"
+    },
+    "recipes_title": {
+      "message": "Recipes"
+    },
+    "reminder_title": {
+      "message": "Household due dates"
+    },
+    "reminder_today": {
+      "message": "{title}: today"
+    },
+    "reminder_tomorrow": {
+      "message": "{title}: tomorrow"
+    },
+    "reminder_in_days": {
+      "message": "{title}: in {days} days ({date})"
+    },
+    "reminder_overdue": {
+      "message": "{title}: was due on {date}"
+    },
+    "reminder_more": {
+      "message": "…and {count} more"
+    },
+    "months": {
+      "message": "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
+    },
+    "decimal_separator": {
+      "message": "."
+    },
+    "quoted": {
+      "message": "“{name}”"
+    },
+    "confirm_question": {
+      "message": "{what}. Do you confirm?"
+    },
+    "now": {
+      "message": "now: {value}"
+    },
+    "confirm_expired": {
+      "message": "Time is up: I did nothing."
+    },
+    "confirm_cancelled": {
+      "message": "Cancelled: I did nothing."
+    },
+    "confirm_replaced": {
+      "message": "Cancelled: there is a new request."
+    },
+    "confirm_unused": {
+      "message": "I did nothing: ask for it again."
+    },
+    "confirm_needs_phrase": {
+      "message": "To confirm it takes the phrase “yes, I confirm”."
+    },
+    "do_turn_on": {
+      "message": "Turn on “{name}”"
+    },
+    "do_turn_off": {
+      "message": "Turn off “{name}”"
+    },
+    "do_press": {
+      "message": "Press the button “{name}”"
+    },
+    "do_set": {
+      "message": "Set “{name}” to {value}"
+    },
+    "do_open": {
+      "message": "Open “{name}”"
+    },
+    "do_close": {
+      "message": "Close “{name}”"
+    },
+    "do_stop": {
+      "message": "Stop “{name}”"
+    },
+    "do_position": {
+      "message": "Move “{name}” to {value}% open"
+    },
+    "do_lock": {
+      "message": "Lock “{name}”"
+    },
+    "do_unlock": {
+      "message": "Unlock “{name}”"
+    },
+    "do_temperature": {
+      "message": "Set “{name}” to {value}"
+    },
+    "do_fan_mode": {
+      "message": "Set the fan of “{name}” to {value}"
+    },
+    "do_start": {
+      "message": "Start “{name}”"
+    },
+    "do_pause": {
+      "message": "Pause “{name}”"
+    },
+    "do_next": {
+      "message": "Skip to the next track on “{name}”"
+    },
+    "do_previous": {
+      "message": "Go back to the previous track on “{name}”"
+    },
+    "do_volume": {
+      "message": "Set the volume of “{name}” to {value}%"
+    },
+    "do_mute": {
+      "message": "Mute “{name}”"
+    },
+    "do_unmute": {
+      "message": "Unmute “{name}”"
+    },
+    "do_return_to_base": {
+      "message": "Send “{name}” back to its base"
+    },
+    "do_suction": {
+      "message": "Set the power of “{name}” to {value}"
+    },
+    "do_speed": {
+      "message": "Set “{name}” to {value}%"
+    },
+    "do_arm_away": {
+      "message": "Arm “{name}”"
+    },
+    "do_arm_home": {
+      "message": "Arm “{name}” with people at home"
+    },
+    "do_arm_night": {
+      "message": "Arm “{name}” for the night"
+    },
+    "do_disarm": {
+      "message": "Disarm “{name}”"
+    },
+    "do_activate": {
+      "message": "Activate the scene “{name}”"
+    },
+    "do_pulse_open": {
+      "message": "Send the opening command to “{name}”"
+    },
+    "do_pulse_close": {
+      "message": "Send the closing command to “{name}”"
+    },
+    "do_pulse": {
+      "message": "Send a pulse to “{name}”"
+    },
+    "warn_outside_content": {
+      "message": "I ask because in this conversation I have read a page, a document or a picture."
+    },
+    "warn_alarm_off": {
+      "message": "The home is left without an alarm."
+    },
+    "warn_network_off": {
+      "message": "This assistant, the network and the services of the home could go off."
+    },
+    "warn_computer_off": {
+      "message": "The computer loses power at once: unsaved work is lost."
+    },
+    "warn_restart": {
+      "message": "The device restarts: for a while it does not answer, and what it controls can go off."
+    },
+    "warn_gate": {
+      "message": "Check that the way is clear. From here I cannot see whether it is open: the same command can open, stop or close it."
+    },
+    "warn_keyless": {
+      "message": "The car will be able to start without a key."
+    },
+    "warn_car_open": {
+      "message": "The car is left open."
+    },
+    "warn_car_open_for_good": {
+      "message": "The car is left open: from here I cannot close it again."
+    },
+    "warn_door_opens": {
+      "message": "The door opens: whoever is outside can come in."
+    },
+    "warn_door_unlocked": {
+      "message": "The door is no longer locked."
+    },
+    "warn_camera_off": {
+      "message": "The camera can stop recording and warning."
+    },
+    "warn_heating": {
+      "message": "If an automation manages the heating, it can put it back as it was."
+    },
+    "warn_charging_stops": {
+      "message": "The car stops charging."
+    },
+    "warn_printing": {
+      "message": "If a print is in progress it can be ruined."
+    },
+    "warn_microphones": {
+      "message": "H-Buddy can start listening to the room again."
+    },
+    "warn_includes": {
+      "message": "It also includes {names}."
+    },
+    "cmd_missing": {
+      "message": "{entity} does not exist."
+    },
+    "cmd_no_permission": {
+      "message": "{name}: this person is not allowed to control it."
+    },
+    "cmd_never": {
+      "message": "{name}: it cannot be controlled from the chat."
+    },
+    "cmd_never_aloud": {
+      "message": "{name}: it cannot be controlled from this H-Buddy."
+    },
+    "cmd_silent": {
+      "message": "{name}: it gives no sign of life, it may be off or disconnected. I sent nothing."
+    },
+    "cmd_empty_scene": {
+      "message": "{name}: this scene does not control anything any more, its devices no longer exist."
+    },
+    "cmd_impossible": {
+      "message": "{name}: not possible. Possible actions: {actions}."
+    },
+    "cmd_microphones_aloud": {
+      "message": "{name}: by voice they can only be turned off. They are turned on again from the chat, from the page of H-Buddy or by holding its button for 3 seconds."
+    },
+    "cmd_pulse_active": {
+      "message": "{name}: it is already active, I did not send another command."
+    },
+    "cmd_already_sent": {
+      "message": "{name}: already sent for this message, I do not repeat it."
+    },
+    "cmd_changed": {
+      "message": "{name}: it has changed in the meantime, I did nothing."
+    },
+    "cmd_name_confirms": {
+      "message": "{names}: I cannot ask for a confirmation aloud, because the name or the value contains the word that confirms. It can be done from the phone, or by changing the name in Home Assistant."
+    },
+    "cmd_extra_values": {
+      "message": "{name}: {values} not needed here."
+    },
+    "cmd_missing_value": {
+      "message": "{name}: the value “{value}” is missing."
+    },
+    "cmd_no_limits": {
+      "message": "{name}: it does not tell which values it accepts, so I do not change it."
+    },
+    "cmd_out_of_range": {
+      "message": "{name}: it accepts values from {low} to {high}."
+    },
+    "cmd_no_brightness": {
+      "message": "{name}: it can only be turned on and off."
+    },
+    "cmd_no_color": {
+      "message": "{name}: it does not change color."
+    },
+    "cmd_no_option": {
+      "message": "{name}: there is no “{option}”."
+    },
+    "cmd_choices": {
+      "message": "Possible choices: {choices}."
+    },
+    "cmd_just_received": {
+      "message": "{name}: it has just received a command, I do not repeat it."
+    },
+    "cmd_unknown": {
+      "message": "{name}: I do not know whether the command arrived. Check before repeating it."
+    },
+    "cmd_refused": {
+      "message": "{name}: Home Assistant refused the command."
+    },
+    "cmd_error": {
+      "message": "{name}: it answered with an error. Check before repeating the command."
+    },
+    "cmd_sent": {
+      "message": "{name}: command sent."
+    },
+    "cmd_done": {
+      "message": "{name}: {state}."
+    },
+    "cmd_not_reached": {
+      "message": "{name}: command sent, but now its state is: {state}."
+    },
+    "cmd_outcome_unknown": {
+      "message": "I do not know whether the command was sent: check before repeating it."
+    },
+    "state_on": {
+      "message": "on"
+    },
+    "state_off": {
+      "message": "off"
+    },
+    "state_open": {
+      "message": "open"
+    },
+    "state_closed": {
+      "message": "closed"
+    },
+    "state_opening": {
+      "message": "opening"
+    },
+    "state_closing": {
+      "message": "closing"
+    },
+    "state_locked": {
+      "message": "locked"
+    },
+    "state_unlocked": {
+      "message": "not locked"
+    },
+    "state_locking": {
+      "message": "locking"
+    },
+    "state_unlocking": {
+      "message": "unlocking"
+    },
+    "state_jammed": {
+      "message": "jammed"
+    },
+    "state_disarmed": {
+      "message": "disarmed"
+    },
+    "state_armed_away": {
+      "message": "armed"
+    },
+    "state_armed_home": {
+      "message": "armed with people at home"
+    },
+    "state_armed_night": {
+      "message": "armed for the night"
+    },
+    "state_armed_vacation": {
+      "message": "armed for the holidays"
+    },
+    "state_armed_custom_bypass": {
+      "message": "partly armed"
+    },
+    "state_arming": {
+      "message": "arming"
+    },
+    "state_pending": {
+      "message": "waiting for the code"
+    },
+    "state_triggered": {
+      "message": "triggered"
+    },
+    "state_heat": {
+      "message": "heating"
+    },
+    "state_cool": {
+      "message": "cooling"
+    },
+    "state_heat_cool": {
+      "message": "automatic"
+    },
+    "state_auto": {
+      "message": "automatic"
+    },
+    "state_dry": {
+      "message": "drying"
+    },
+    "state_fan_only": {
+      "message": "fan only"
+    },
+    "state_playing": {
+      "message": "playing"
+    },
+    "state_paused": {
+      "message": "paused"
+    },
+    "state_idle": {
+      "message": "idle"
+    },
+    "state_standby": {
+      "message": "standby"
+    },
+    "state_cleaning": {
+      "message": "cleaning"
+    },
+    "state_docked": {
+      "message": "at its base"
+    },
+    "state_returning": {
+      "message": "returning to its base"
+    },
+    "state_unavailable": {
+      "message": "unreachable"
+    },
+    "state_unknown": {
+      "message": "unknown"
+    },
+    "state_muted": {
+      "message": "muted"
+    },
+    "state_unmuted": {
+      "message": "with sound"
+    },
+    "color_red": {
+      "message": "red"
+    },
+    "color_orange": {
+      "message": "orange"
+    },
+    "color_yellow": {
+      "message": "yellow"
+    },
+    "color_green": {
+      "message": "green"
+    },
+    "color_light_blue": {
+      "message": "light blue"
+    },
+    "color_blue": {
+      "message": "blue"
+    },
+    "color_purple": {
+      "message": "purple"
+    },
+    "color_pink": {
+      "message": "pink"
+    },
+    "color_white": {
+      "message": "white"
+    },
+    "color_warm_white": {
+      "message": "warm white"
+    },
+    "color_cool_white": {
+      "message": "cool white"
+    }
+  }
+}

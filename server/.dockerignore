@@ -1,0 +1,6 @@
+*
+!household_server
+!omp
+!requirements.txt
+**/__pycache__
+omp/node_modules

@@ -1,0 +1,76 @@
+# Household Assistant server for Home Assistant Container or Core. With Home Assistant OS install the app instead.
+#
+#   docker compose up -d
+#   docker compose exec server household-pairing     address, token and fingerprint to type into Home Assistant
+#
+# Update, backup and settings: docs/server.md
+name: household-assistant
+
+services:
+  # Makes token, certificate and database password the first time, then does nothing.
+  setup:
+    image: ghcr.io/dnviti/household-assistant-server:0.1.0
+    command: ["household-pairing", "--create"]
+    network_mode: none
+    healthcheck: { disable: true }
+    volumes:
+      - secrets:/secrets
+
+  db:
+    # mariadb:11.8, pinned by digest.
+    image: mariadb@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
+    restart: unless-stopped
+    stop_grace_period: 60s
+    mem_limit: 1g
+    # No published port: only the server reaches it. The search needs the two innodb-ft options.
+    command:
+      - --character-set-server=utf8mb4
+      - --innodb-buffer-pool-size=256M
+      - --innodb-ft-min-token-size=2
+      - --innodb-ft-enable-stopword=OFF
+      - --max-connections=50
+    environment:
+      TZ: UTC
+      MARIADB_DATABASE: household
+      MARIADB_USER: household
+      MARIADB_PASSWORD_FILE: /secrets/db_password
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_ROOT_HOST: localhost
+      MARIADB_AUTO_UPGRADE: "1"
+    volumes:
+      - database:/var/lib/mysql
+      - secrets:/secrets:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 120s
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    depends_on:
+      setup: { condition: service_completed_successfully }
+
+  server:
+    image: ghcr.io/dnviti/household-assistant-server:0.1.0
+    restart: unless-stopped
+    stop_grace_period: 30s
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+    ports:
+      - "${PORT:-8765}:8765"
+    environment:
+      PUBLIC_PORT: "${PORT:-8765}"
+    tmpfs:
+      - /tmp:size=256m,mode=1777,noexec,nosuid,nodev
+    volumes:
+      - data:/data
+      - secrets:/secrets:ro
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  secrets:
+  database:
+  data:

@@ -1,0 +1,31 @@
+[tool.ruff]
+target-version = "py314"
+line-length = 125
+extend-exclude = ["app", "server"]
+
+[tool.ruff.lint]
+select = ["ASYNC", "B", "C4", "D", "E", "F", "I", "PLC", "PLE", "RET", "RUF", "SIM", "UP", "W"]
+ignore = [
+  "ASYNC109",  # `timeout` is an aiohttp object here
+  "D105", "D203", "D205", "D213", "D400", "D401", "D415",
+  "E501",  # sentences for the model and regular expressions
+  "RUF001", "RUF002", "RUF003",  # typographic quotes are wanted in texts
+  "RUF006",  # Home Assistant keeps its tasks
+  "RUF012",
+  "SIM905",  # long lists of words are easier to read as text
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ASYNC110", "ASYNC240", "B023", "D"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components", "homeassistant"]
+combine-as-imports = true
+
+[tool.pytest.ini_options]
+addopts = "-p ha12_prepare -p no:cacheprovider"
+asyncio_mode = "auto"
+pythonpath = [".", "tests"]
+testpaths = ["tests"]
+timeout = 60

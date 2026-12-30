@@ -1,0 +1,767 @@
+{
+  "title": "Household Assistant",
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Collega il server di casa",
+        "description": "L'assistente ha bisogno del suo server: l'app di Home Assistant «Household Assistant», oppure i container Docker. Con l'app questa pagina non serve: Home Assistant la trova da solo.\n\nDopo questo passo confronterai il certificato e sceglierai chi fa girare il modello.",
+        "data": {
+          "url": "Indirizzo del server",
+          "token": "Token del server"
+        },
+        "data_description": {
+          "url": "Un indirizzo https con la porta, per esempio {example}",
+          "token": "Lo mostra sul server il comando: docker compose exec server household-pairing"
+        }
+      },
+      "hassio_confirm": {
+        "title": "Household Assistant dall'app",
+        "description": "Vuoi collegare l'assistente all'app {app}? Dopo sceglierai chi fa girare il modello."
+      },
+      "reconfigure": {
+        "title": "Che cosa vuoi cambiare?",
+        "menu_options": {
+          "provider": "Fornitore, chiavi e modelli",
+          "preferences": "Lingua, voce e tetto di spesa",
+          "connection": "Collegamento con il server"
+        }
+      },
+      "connection": {
+        "title": "Cambia il collegamento con il server",
+        "description": "Dopo Invia vedrai il certificato da confermare.",
+        "data": {
+          "url": "Indirizzo del server",
+          "token": "Token del server"
+        },
+        "data_description": {
+          "token": "Lascialo vuoto per tenere quello attuale."
+        }
+      },
+      "certificate": {
+        "title": "Controlla il certificato",
+        "description": "Il server si presenta con questa impronta SHA-256:\n\n`{fingerprint}`\n\nConfrontala con quella mostrata sul server. Da ora in poi qualsiasi altro certificato sarà rifiutato.",
+        "data": {
+          "matches": "Le due impronte sono identiche"
+        }
+      },
+      "provider": {
+        "title": "Fornitore del modello",
+        "description": "Chi elabora le domande. Ogni fornitore ha la sua chiave: cambiando, l'altra resta salvata.",
+        "data": {
+          "provider": "Fornitore"
+        },
+        "data_description": {
+          "provider": "Per ascoltare un altoparlante e leggere le risposte ad alta voce serve Mistral, come fornitore o come riserva."
+        }
+      },
+      "key": {
+        "title": "Chiave e modello",
+        "description": "Fornitore: **{provider}**. La chiave si crea su {keys_page}. Resta in Home Assistant; il server la tiene solo in memoria.",
+        "data": {
+          "api_key": "Chiave API",
+          "model": "Modello"
+        },
+        "data_description": {
+          "api_key": "Se una chiave è già salvata, lascia vuoto per tenerla. Senza chiave l'assistente non risponde; puoi aggiungerla dopo.",
+          "model": "Se lo svuoti, torna quello consigliato."
+        }
+      },
+      "fallback": {
+        "title": "Modello di riserva",
+        "description": "Se **{main}** non risponde, ha finito il credito o rifiuta la chiave, può rispondere **{provider}**. Al messaggio dopo si riprova {main}. La chiave si crea su {keys_page}.",
+        "data": {
+          "fallback": "Riserva",
+          "api_key": "Chiave API di {provider}",
+          "model": "Modello di {provider}"
+        },
+        "data_description": {
+          "api_key": "Serve solo se scegli la riserva. Se una chiave è già salvata, lascia vuoto per tenerla.",
+          "model": "Se lo svuoti, torna quello consigliato."
+        }
+      },
+      "preferences": {
+        "title": "Lingua, voce e tetto di spesa",
+        "data": {
+          "language": "Lingua di casa",
+          "reading_voice": "Voce che legge le risposte",
+          "monthly_limit_usd": "Tetto di spesa al mese",
+          "tidy_up": "Riordino notturno dell'archivio"
+        },
+        "data_description": {
+          "language": "Ognuno riceve le risposte nella lingua del suo profilo. Questa serve per ciò che non ha ancora un lettore, come il riordino notturno.",
+          "reading_voice": "Vuoto: la voce abituale di ogni lingua. Puoi anche scrivere l'identificativo di una voce del tuo account Mistral.",
+          "monthly_limit_usd": "Quando si raggiunge, l'assistente si ferma fino al mese dopo. È una stima in dollari, perché i fornitori fatturano in dollari; imposta un limite anche dal fornitore.",
+          "tidy_up": "Di notte il modello cerca doppioni e contraddizioni e lascia proposte, che poi qualcuno applica o ignora. Costa pochi centesimi."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Token del server rifiutato",
+        "description": "Il server non accetta più il token salvato. Inserisci quello nuovo.",
+        "data": {
+          "token": "Token del server"
+        }
+      },
+      "reauth_key": {
+        "title": "Chiave del modello rifiutata",
+        "description": "**{provider}** non accetta la chiave salvata. Creane una nuova su {keys_page}. Se c'è una riserva, intanto risponde lei.",
+        "data": {
+          "api_key": "Chiave API"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Scrivi un indirizzo https con la porta, senza altro dopo.",
+      "server_unreachable": "Il server non risponde a questo indirizzo.",
+      "different_certificate": "Il certificato è cambiato rispetto a quello confermato. Ricomincia il controllo.",
+      "wrong_token": "Il server rifiuta il token.",
+      "server_error": "Il server ha risposto con un errore. Guarda il suo registro.",
+      "configuration_refused": "Il server rifiuta queste impostazioni. Il motivo è nel registro di Home Assistant.",
+      "not_confirmed": "Conferma solo se le due impronte sono identiche.",
+      "key_empty": "Scrivi la chiave di questo fornitore.",
+      "fallback_key_empty": "Per usare la riserva serve la sua chiave. Altrimenti scegli «Nessuna»."
+    },
+    "abort": {
+      "already_configured": "È già configurato.",
+      "invalid_discovery_info": "L'app ha mandato dati incompleti. Aggiornala e riavviala.",
+      "reconfigure_successful": "Modifica salvata.",
+      "reauth_successful": "Salvato. L'assistente può ripartire."
+    }
+  },
+  "config_subentries": {
+    "mcp_server": {
+      "initiate_flow": {
+        "user": "Aggiungi un server MCP",
+        "reconfigure": "Modifica il server MCP"
+      },
+      "entry_type": "Server MCP",
+      "step": {
+        "user": {
+          "title": "Server MCP",
+          "description": "Strumenti di un altro server che l'assistente può usare in chat, mai da un altoparlante. Quello che fanno non si può annullare dalla chat, e **uno strumento che comanda dispositivi salterebbe ogni conferma: non aggiungerne**.",
+          "data": {
+            "name": "Nome",
+            "url": "Indirizzo",
+            "token": "Token",
+            "tools": "Strumenti che si possono usare"
+          },
+          "data_description": {
+            "name": "Solo lettere minuscole e cifre, per esempio meteo.",
+            "url": "Lo raggiunge il server di casa, per esempio {example}",
+            "token": "Mandato come bearer token. Vuoto se il server non lo chiede; quando modifichi il server va riscritto.",
+            "tools": "I nomi esatti, uno per riga. Tutti gli altri restano chiusi."
+          }
+        },
+        "reconfigure": {
+          "title": "Server MCP",
+          "description": "Strumenti di un altro server che l'assistente può usare in chat, mai da un altoparlante. Quello che fanno non si può annullare dalla chat, e **uno strumento che comanda dispositivi salterebbe ogni conferma: non aggiungerne**.",
+          "data": {
+            "name": "Nome",
+            "url": "Indirizzo",
+            "token": "Token",
+            "tools": "Strumenti che si possono usare"
+          },
+          "data_description": {
+            "name": "Solo lettere minuscole e cifre, per esempio meteo.",
+            "url": "Lo raggiunge il server di casa, per esempio {example}",
+            "token": "Mandato come bearer token. Vuoto se il server non lo chiede; quando modifichi il server va riscritto.",
+            "tools": "I nomi esatti, uno per riga. Tutti gli altri restano chiusi."
+          }
+        }
+      },
+      "error": {
+        "invalid_name": "Solo lettere minuscole e cifre, al massimo 30.",
+        "name_taken": "C'è già un server con questo nome.",
+        "invalid_server_url": "Scrivi un indirizzo http o https, senza utente e password.",
+        "no_tools": "Scrivi almeno uno strumento.",
+        "invalid_tools": "In ogni nome solo lettere senza accenti, cifre, trattini e trattini bassi, e al massimo 50 strumenti.",
+        "invalid_token": "Solo caratteri stampabili, senza spazi e accenti."
+      },
+      "abort": {
+        "too_many_servers": "Possono essere al massimo {limit}.",
+        "reconfigure_successful": "Modifica salvata."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Che cosa vuoi cambiare?",
+        "menu_options": {
+          "control": "Che cosa si può comandare",
+          "reminders": "Avvisi delle scadenze",
+          "cameras": "Telecamere (Frigate)",
+          "pages": "Pagine e accesso"
+        }
+      },
+      "control": {
+        "title": "Che cosa si può comandare",
+        "description": "Senza nessuna scelta luci riconosciute, lettori multimediali, ventilatori e robot partono subito e tutto il resto chiede conferma. Qui puoi cambiarlo per singole entità; le etichette «assistant: no confirmation», «assistant: ask» e «assistant: never» fanno lo stesso. Se non vanno d'accordo vale la più prudente.",
+        "data": {
+          "run_entities": "Partono subito",
+          "ask_entities": "Chiedono sempre",
+          "never_entities": "Non si comandano mai"
+        },
+        "data_description": {
+          "run_entities": "Serrature, porte d'ingresso e script chiedono comunque conferma.",
+          "ask_entities": "Per esempio una luce che non deve spegnersi per sbaglio.",
+          "never_entities": "Per esempio i valori interni di un'automazione. Si chiudono anche gruppi, scene e script che le contengono."
+        }
+      },
+      "reminders": {
+        "title": "Avvisi delle scadenze",
+        "description": "Una volta al giorno si controllano le scadenze salvate: un avviso in anticipo e uno il giorno stesso.",
+        "data": {
+          "notify": "Chi avvisare",
+          "time": "Ora del controllo",
+          "days_before": "Quanti giorni prima"
+        },
+        "data_description": {
+          "notify": "Se non scegli nessuno, non parte nessun avviso."
+        }
+      },
+      "cameras": {
+        "title": "Telecamere (Frigate)",
+        "description": "Con Frigate l'assistente può cercare gli eventi e guardare le telecamere. Ognuno vede solo quelle che può vedere in Home Assistant. Le immagini guardate vanno al fornitore del modello.",
+        "data": {
+          "frigate_url": "Indirizzo di Frigate"
+        },
+        "data_description": {
+          "frigate_url": "Come lo raggiunge il server di casa, per esempio {example}. Vuoto: niente telecamere."
+        }
+      },
+      "pages": {
+        "title": "Pagine e accesso",
+        "data": {
+          "show_panel": "Assistente nella barra laterale",
+          "title": "Nome della pagina dell'assistente",
+          "show_recipes": "Ricette nella barra laterale",
+          "admin_only": "Solo per gli amministratori"
+        },
+        "data_description": {
+          "show_panel": "La scheda per le plance funziona comunque.",
+          "admin_only": "Gli altri utenti non possono usare né le pagine né la scheda."
+        }
+      }
+    },
+    "error": {
+      "entity_twice": "Ogni entità può stare in un elenco solo.",
+      "invalid_frigate_url": "Scrivi un indirizzo http o https con la porta, senza utente, password e percorso."
+    }
+  },
+  "selector": {
+    "provider": {
+      "options": {
+        "mistral": "Mistral",
+        "google": "Google Gemini",
+        "none": "Nessuna"
+      }
+    }
+  },
+  "issues": {
+    "different_certificate": {
+      "title": "Il server di casa ha un certificato diverso",
+      "description": "Il certificato non è quello confermato, quindi Home Assistant non si collega più. Se lo hai rinnovato tu, apri Impostazioni → Dispositivi e servizi → Household Assistant → Riconfigura → Collegamento con il server e conferma la nuova impronta. Se non lo hai cambiato tu, controlla il server prima di confermare."
+    }
+  },
+  "exceptions": {
+    "error_unknown": {
+      "message": "Qualcosa non ha funzionato. Riprova tra poco."
+    },
+    "error_server_error": {
+      "message": "Il server di casa non ha potuto rispondere. Riprova tra poco."
+    },
+    "error_server_unreachable": {
+      "message": "Il server di casa non risponde. Riprova tra poco."
+    },
+    "error_different_certificate": {
+      "message": "Il certificato del server di casa non è quello confermato, quindi non mi collego. Se è stato cambiato apposta, riconfigura Household Assistant."
+    },
+    "error_wrong_token": {
+      "message": "Il server di casa rifiuta il token. Un amministratore deve aggiornarlo in Impostazioni → Dispositivi e servizi."
+    },
+    "error_key_missing": {
+      "message": "L'assistente va sistemato da chi gestisce Home Assistant."
+    },
+    "error_configuration_missing": {
+      "message": "L'assistente non è ancora pronto. Riprova tra poco."
+    },
+    "error_not_loaded": {
+      "message": "Household Assistant non è attivo in Home Assistant."
+    },
+    "error_admin_only": {
+      "message": "L'assistente è riservato agli amministratori di Home Assistant."
+    },
+    "error_invalid_answer": {
+      "message": "Il server di casa ha dato una risposta che non si può usare."
+    },
+    "error_invalid_request": {
+      "message": "Richiesta non leggibile."
+    },
+    "error_conversation_busy": {
+      "message": "Sto ancora rispondendo al messaggio di prima."
+    },
+    "error_not_found": {
+      "message": "Non esiste più."
+    },
+    "error_no_answer": {
+      "message": "Nessuna risposta in arrivo."
+    },
+    "error_command_gone": {
+      "message": "Questo comando non è più in attesa: chiedilo di nuovo."
+    },
+    "error_interrupted": {
+      "message": "Risposta fermata."
+    },
+    "error_timeout": {
+      "message": "Ci ho messo troppo: riprova tra poco."
+    },
+    "error_voice_unavailable": {
+      "message": "Non riesco a preparare la voce."
+    },
+    "error_attachment_too_large": {
+      "message": "Il file supera i 25 MB."
+    },
+    "error_recording_too_large": {
+      "message": "La registrazione supera gli 8 MB."
+    },
+    "error_recipe_too_long": {
+      "message": "La ricetta è troppo lunga."
+    },
+    "error_text_too_long": {
+      "message": "Il messaggio supera i {limit} caratteri."
+    },
+    "error_too_many_attachments": {
+      "message": "Al massimo {limit} allegati per messaggio."
+    },
+    "error_empty_message": {
+      "message": "Scrivi qualcosa o aggiungi un allegato."
+    },
+    "error_file_missing": {
+      "message": "Manca il file da mandare."
+    },
+    "panel_title": {
+      "message": "Assistente"
+    },
+    "recipes_title": {
+      "message": "Ricette"
+    },
+    "reminder_title": {
+      "message": "Scadenze di casa"
+    },
+    "reminder_today": {
+      "message": "{title}: oggi"
+    },
+    "reminder_tomorrow": {
+      "message": "{title}: domani"
+    },
+    "reminder_in_days": {
+      "message": "{title}: tra {days} giorni ({date})"
+    },
+    "reminder_overdue": {
+      "message": "{title}: scaduta il {date}"
+    },
+    "reminder_more": {
+      "message": "…e altre {count}"
+    },
+    "months": {
+      "message": "gen feb mar apr mag giu lug ago set ott nov dic"
+    },
+    "decimal_separator": {
+      "message": ","
+    },
+    "quoted": {
+      "message": "«{name}»"
+    },
+    "confirm_question": {
+      "message": "{what}. Confermi?"
+    },
+    "now": {
+      "message": "adesso: {value}"
+    },
+    "confirm_expired": {
+      "message": "Tempo scaduto: non ho fatto nulla."
+    },
+    "confirm_cancelled": {
+      "message": "Annullato: non ho fatto nulla."
+    },
+    "confirm_replaced": {
+      "message": "Annullato: c'è una richiesta nuova."
+    },
+    "confirm_unused": {
+      "message": "Non ho fatto nulla: chiedilo di nuovo."
+    },
+    "confirm_needs_phrase": {
+      "message": "Per confermare serve la frase «sì, confermo»."
+    },
+    "do_turn_on": {
+      "message": "Accendo «{name}»"
+    },
+    "do_turn_off": {
+      "message": "Spengo «{name}»"
+    },
+    "do_press": {
+      "message": "Premo il pulsante «{name}»"
+    },
+    "do_set": {
+      "message": "Imposto «{name}» su {value}"
+    },
+    "do_open": {
+      "message": "Apro «{name}»"
+    },
+    "do_close": {
+      "message": "Chiudo «{name}»"
+    },
+    "do_stop": {
+      "message": "Fermo «{name}»"
+    },
+    "do_position": {
+      "message": "Porto «{name}» al {value}% di apertura"
+    },
+    "do_lock": {
+      "message": "Chiudo a chiave «{name}»"
+    },
+    "do_unlock": {
+      "message": "Tolgo la chiusura a chiave a «{name}»"
+    },
+    "do_temperature": {
+      "message": "Imposto «{name}» a {value}"
+    },
+    "do_fan_mode": {
+      "message": "Metto la ventola di «{name}» su {value}"
+    },
+    "do_start": {
+      "message": "Faccio partire «{name}»"
+    },
+    "do_pause": {
+      "message": "Metto in pausa «{name}»"
+    },
+    "do_next": {
+      "message": "Passo al brano dopo su «{name}»"
+    },
+    "do_previous": {
+      "message": "Torno al brano prima su «{name}»"
+    },
+    "do_volume": {
+      "message": "Porto il volume di «{name}» al {value}%"
+    },
+    "do_mute": {
+      "message": "Tolgo l'audio a «{name}»"
+    },
+    "do_unmute": {
+      "message": "Rimetto l'audio a «{name}»"
+    },
+    "do_return_to_base": {
+      "message": "Mando «{name}» alla base"
+    },
+    "do_suction": {
+      "message": "Metto la potenza di «{name}» su {value}"
+    },
+    "do_speed": {
+      "message": "Porto «{name}» al {value}%"
+    },
+    "do_arm_away": {
+      "message": "Inserisco «{name}»"
+    },
+    "do_arm_home": {
+      "message": "Inserisco «{name}» con noi in casa"
+    },
+    "do_arm_night": {
+      "message": "Inserisco «{name}» per la notte"
+    },
+    "do_disarm": {
+      "message": "Disinserisco «{name}»"
+    },
+    "do_activate": {
+      "message": "Attivo la scena «{name}»"
+    },
+    "do_pulse_open": {
+      "message": "Mando il comando di apertura a «{name}»"
+    },
+    "do_pulse_close": {
+      "message": "Mando il comando di chiusura a «{name}»"
+    },
+    "do_pulse": {
+      "message": "Mando il comando a impulso a «{name}»"
+    },
+    "warn_outside_content": {
+      "message": "Lo chiedo perché in questa chat ho letto una pagina, un documento o un'immagine."
+    },
+    "warn_alarm_off": {
+      "message": "La casa resta senza allarme."
+    },
+    "warn_network_off": {
+      "message": "Potrebbero spegnersi questo assistente, la rete e i servizi di casa."
+    },
+    "warn_computer_off": {
+      "message": "Il computer resta senza corrente di colpo: il lavoro non salvato va perso."
+    },
+    "warn_restart": {
+      "message": "Il dispositivo riparte: per un po' non risponde e ciò che comanda può spegnersi."
+    },
+    "warn_gate": {
+      "message": "Controlla che il passaggio sia libero. Da qui non vedo se è aperto: lo stesso comando può aprire, fermare o chiudere."
+    },
+    "warn_keyless": {
+      "message": "L'auto potrà partire senza chiave."
+    },
+    "warn_car_open": {
+      "message": "L'auto resta aperta."
+    },
+    "warn_car_open_for_good": {
+      "message": "L'auto resta aperta: da qui non posso richiuderla."
+    },
+    "warn_door_opens": {
+      "message": "La porta viene aperta: chi è fuori può entrare."
+    },
+    "warn_door_unlocked": {
+      "message": "La porta non resta chiusa a chiave."
+    },
+    "warn_camera_off": {
+      "message": "La telecamera può smettere di registrare e di avvisare."
+    },
+    "warn_heating": {
+      "message": "Se un'automazione gestisce il riscaldamento, può rimettere tutto com'era."
+    },
+    "warn_charging_stops": {
+      "message": "L'auto smette di caricarsi."
+    },
+    "warn_printing": {
+      "message": "Se c'è una stampa in corso può rovinarsi."
+    },
+    "warn_microphones": {
+      "message": "H-Buddy può tornare ad ascoltare la stanza."
+    },
+    "warn_includes": {
+      "message": "Comprende anche {names}."
+    },
+    "cmd_missing": {
+      "message": "{entity} non esiste."
+    },
+    "cmd_no_permission": {
+      "message": "{name}: questa persona non ha il permesso di comandarlo."
+    },
+    "cmd_never": {
+      "message": "{name}: dalla chat non si può comandare."
+    },
+    "cmd_never_aloud": {
+      "message": "{name}: da questo H-Buddy non si può comandare."
+    },
+    "cmd_silent": {
+      "message": "{name}: non dà notizie di sé, forse è spento o scollegato. Non ho mandato nulla."
+    },
+    "cmd_empty_scene": {
+      "message": "{name}: questa scena non comanda più niente, i suoi dispositivi non esistono più."
+    },
+    "cmd_impossible": {
+      "message": "{name}: non si può. Azioni possibili: {actions}."
+    },
+    "cmd_microphones_aloud": {
+      "message": "{name}: a voce si spengono soltanto. Si riaccendono dalla chat, dalla pagina di H-Buddy o tenendo il suo tasto 3 secondi."
+    },
+    "cmd_pulse_active": {
+      "message": "{name}: risulta già attivo, non ho mandato un altro comando."
+    },
+    "cmd_already_sent": {
+      "message": "{name}: già comandato per questo messaggio, non lo ripeto."
+    },
+    "cmd_changed": {
+      "message": "{name}: nel frattempo è cambiato, non ho fatto nulla."
+    },
+    "cmd_name_confirms": {
+      "message": "{names}: a voce non posso chiedere conferma, perché nel nome o nel valore c'è la parola che conferma. Si fa dal telefono, o cambiando il nome in Home Assistant."
+    },
+    "cmd_extra_values": {
+      "message": "{name}: qui non servono {values}."
+    },
+    "cmd_missing_value": {
+      "message": "{name}: manca il valore «{value}»."
+    },
+    "cmd_no_limits": {
+      "message": "{name}: non dice quali valori accetta, quindi non lo cambio."
+    },
+    "cmd_out_of_range": {
+      "message": "{name}: accetta valori da {low} a {high}."
+    },
+    "cmd_no_brightness": {
+      "message": "{name}: si può solo accendere e spegnere."
+    },
+    "cmd_no_color": {
+      "message": "{name}: non cambia colore."
+    },
+    "cmd_no_option": {
+      "message": "{name}: «{option}» non c'è."
+    },
+    "cmd_choices": {
+      "message": "Scelte possibili: {choices}."
+    },
+    "cmd_just_received": {
+      "message": "{name}: ha appena ricevuto un comando, non lo ripeto."
+    },
+    "cmd_unknown": {
+      "message": "{name}: non so se il comando è arrivato. Controlla prima di ripeterlo."
+    },
+    "cmd_refused": {
+      "message": "{name}: Home Assistant ha rifiutato il comando."
+    },
+    "cmd_error": {
+      "message": "{name}: ha risposto con un errore. Controlla prima di ripetere il comando."
+    },
+    "cmd_sent": {
+      "message": "{name}: comando inviato."
+    },
+    "cmd_done": {
+      "message": "{name}: {state}."
+    },
+    "cmd_not_reached": {
+      "message": "{name}: comando inviato, ma adesso risulta {state}."
+    },
+    "cmd_outcome_unknown": {
+      "message": "Non so se il comando è partito: controlla prima di ripeterlo."
+    },
+    "state_on": {
+      "message": "acceso"
+    },
+    "state_off": {
+      "message": "spento"
+    },
+    "state_open": {
+      "message": "aperto"
+    },
+    "state_closed": {
+      "message": "chiuso"
+    },
+    "state_opening": {
+      "message": "in apertura"
+    },
+    "state_closing": {
+      "message": "in chiusura"
+    },
+    "state_locked": {
+      "message": "chiuso a chiave"
+    },
+    "state_unlocked": {
+      "message": "non chiuso a chiave"
+    },
+    "state_locking": {
+      "message": "in chiusura"
+    },
+    "state_unlocking": {
+      "message": "in apertura"
+    },
+    "state_jammed": {
+      "message": "bloccato"
+    },
+    "state_disarmed": {
+      "message": "disinserito"
+    },
+    "state_armed_away": {
+      "message": "inserito"
+    },
+    "state_armed_home": {
+      "message": "inserito con noi in casa"
+    },
+    "state_armed_night": {
+      "message": "inserito per la notte"
+    },
+    "state_armed_vacation": {
+      "message": "inserito per le vacanze"
+    },
+    "state_armed_custom_bypass": {
+      "message": "inserito in parte"
+    },
+    "state_arming": {
+      "message": "in inserimento"
+    },
+    "state_pending": {
+      "message": "in attesa del codice"
+    },
+    "state_triggered": {
+      "message": "scattato"
+    },
+    "state_heat": {
+      "message": "riscaldamento"
+    },
+    "state_cool": {
+      "message": "raffrescamento"
+    },
+    "state_heat_cool": {
+      "message": "automatico"
+    },
+    "state_auto": {
+      "message": "automatico"
+    },
+    "state_dry": {
+      "message": "deumidificazione"
+    },
+    "state_fan_only": {
+      "message": "solo ventola"
+    },
+    "state_playing": {
+      "message": "in riproduzione"
+    },
+    "state_paused": {
+      "message": "in pausa"
+    },
+    "state_idle": {
+      "message": "fermo"
+    },
+    "state_standby": {
+      "message": "in attesa"
+    },
+    "state_cleaning": {
+      "message": "al lavoro"
+    },
+    "state_docked": {
+      "message": "alla base"
+    },
+    "state_returning": {
+      "message": "di ritorno alla base"
+    },
+    "state_unavailable": {
+      "message": "non raggiungibile"
+    },
+    "state_unknown": {
+      "message": "sconosciuto"
+    },
+    "state_muted": {
+      "message": "senza audio"
+    },
+    "state_unmuted": {
+      "message": "con l'audio"
+    },
+    "color_red": {
+      "message": "rosso"
+    },
+    "color_orange": {
+      "message": "arancione"
+    },
+    "color_yellow": {
+      "message": "giallo"
+    },
+    "color_green": {
+      "message": "verde"
+    },
+    "color_light_blue": {
+      "message": "azzurro"
+    },
+    "color_blue": {
+      "message": "blu"
+    },
+    "color_purple": {
+      "message": "viola"
+    },
+    "color_pink": {
+      "message": "rosa"
+    },
+    "color_white": {
+      "message": "bianco"
+    },
+    "color_warm_white": {
+      "message": "bianco caldo"
+    },
+    "color_cool_white": {
+      "message": "bianco freddo"
+    }
+  }
+}

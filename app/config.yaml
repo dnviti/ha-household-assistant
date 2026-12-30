@@ -1,0 +1,22 @@
+name: Household Assistant
+version: "0.1.0"
+slug: household_assistant
+description: Archive and assistant of the household, used by the Household Assistant integration
+url: https://github.com/dnviti/ha-household-assistant
+image: ghcr.io/dnviti/household-assistant-app
+arch:
+  - amd64
+  - aarch64
+homeassistant: "2026.12.0"
+startup: services
+boot: auto
+# The integration finds it by itself: no port is open on the network unless someone chooses one here.
+ports:
+  8765/tcp: null
+discovery:
+  - household_assistant
+watchdog: tcp://[HOST]:[PORT:8765]
+tmpfs: true
+# Stopping lets the database close its files: the copy is always consistent.
+backup: cold
+timeout: 60

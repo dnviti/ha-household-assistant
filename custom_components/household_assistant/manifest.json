@@ -1,0 +1,15 @@
+{
+  "domain": "household_assistant",
+  "name": "Household Assistant",
+  "after_dependencies": ["energy", "notify", "recorder", "script"],
+  "categories": ["ai_voice.voice_assistants", "productivity_information"],
+  "codeowners": ["@dnviti"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "lovelace", "panel_custom"],
+  "documentation": "https://github.com/dnviti/ha-household-assistant",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/dnviti/ha-household-assistant/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

@@ -1,0 +1,127 @@
+name: Server
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths: ["server/**", "app/**", "docker-compose.yml", ".github/workflows/server.yml"]
+  # By hand on a tag it builds and publishes that version again; on a branch it only tests and builds.
+  workflow_dispatch:
+  pull_request:
+    paths: ["server/**", "app/**", "docker-compose.yml", ".github/workflows/server.yml"]
+
+permissions:
+  contents: read
+
+env:
+  SERVER: ghcr.io/dnviti/household-assistant-server
+  APP: ghcr.io/dnviti/household-assistant-app
+  MARIADB: mariadb-11.8.9-linux-systemd-x86_64
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - id: version
+        run: |
+          version=$(sed -nE 's/^__version__ = "(.+)"$/\1/p' server/household_server/__init__.py)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "The tag is $GITHUB_REF_NAME, the server is $version"; exit 1
+          fi
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
+      - name: MariaDB
+        run: |
+          curl -fsSLo /tmp/mariadb.tar.gz "https://archive.mariadb.org/mariadb-11.8.9/bintar-linux-systemd-x86_64/$MARIADB.tar.gz"
+          echo "32f8871a2aa38b36aa418b7f4abc6fc0c6ef1ba5a45798cacb2afa52c8a6113b  /tmp/mariadb.tar.gz" | sha256sum -c
+          tar -xzf /tmp/mariadb.tar.gz -C /tmp
+      - name: OMP, for the tests of the internet
+        run: |
+          curl -fsSLo /tmp/bun.zip https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64-baseline.zip
+          echo "95e57eecbe15d4570b0353bad0e9eee33656c8a4e533aee867781adbe2da701d  /tmp/bun.zip" | sha256sum -c
+          unzip -q /tmp/bun.zip -d /tmp
+          cp -r server/omp /tmp/omp
+          cd /tmp/omp && /tmp/bun-linux-x64-baseline/bun install --frozen-lockfile --production --ignore-scripts
+      - run: |
+          pip install --require-hashes --only-binary :all: -r requirements.txt
+          pip install -r requirements-test.txt
+        working-directory: server
+      - run: ruff check . && ruff check --config pyproject.toml ../app
+        working-directory: server
+      - run: node --check server/household_server/omp_internet.js
+      - run: python -m pytest
+        working-directory: server
+        env:
+          MARIADB_BASE: /tmp/${{ env.MARIADB }}
+          OMP_COMMAND: /tmp/bun-linux-x64-baseline/bun /tmp/omp/node_modules/.bin/omp
+
+  # Each architecture on its own machine: nothing is emulated. The images are published only for a tag.
+  images:
+    needs: tests
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - { docker: amd64, supervisor: amd64, machine: ubuntu-24.04 }
+          - { docker: arm64, supervisor: aarch64, machine: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.machine }}
+    env:
+      TAG: ${{ needs.tests.outputs.version }}-${{ matrix.docker }}
+      BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t "$SERVER:$TAG" server
+      - run: >
+          docker build -t "$APP:$TAG" --build-arg SERVER_IMAGE="$SERVER:$TAG"
+          --build-arg VERSION="${{ needs.tests.outputs.version }}" --build-arg ARCH="${{ matrix.supervisor }}" app
+      - name: The app starts from nothing, stops cleanly and starts again on its data
+        run: |
+          for start in first second; do
+            docker run -d --init --name app --tmpfs /tmp:exec -v app-data:/data "$APP:$TAG"
+            for _ in $(seq 90); do
+              docker exec app python -m household_server.health --database 2> /dev/null && break
+              sleep 1
+            done
+            docker logs app
+            echo "Check of the $start start"
+            docker exec app python -m household_server.health --database
+            docker stop -t 60 app
+            [ "$(docker inspect -f '{{.State.ExitCode}}' app)" = 0 ]
+            docker rm app
+          done
+      - if: github.ref_type == 'tag'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: github.ref_type == 'tag'
+        run: docker push "$SERVER:$TAG" && docker push "$APP:$TAG"
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [tests, images]
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    env:
+      VERSION: ${{ needs.tests.outputs.version }}
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: One name for both architectures
+        run: |
+          for image in "$SERVER" "$APP"; do
+            docker buildx imagetools create -t "$image:$VERSION" "$image:$VERSION-amd64" "$image:$VERSION-arm64"
+          done
