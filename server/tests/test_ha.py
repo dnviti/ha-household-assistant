@@ -118,7 +118,8 @@ async def test_tools_of_other_integrations(house):
 
 async def test_unusable_tools_are_ignored(house, caplog):
     wrong = [
-        BILLS | {"name": "save_entry"}, BILLS | {"name": "x; DROP"}, BILLS | {"name": "invoke_tool"}, BILLS | {"name": "read"}, BILLS | {"parameters": []},
+        BILLS | {"name": "save_entry"}, BILLS | {"name": "x; DROP"}, BILLS | {"name": "invoke_tool"}, BILLS | {"name": "read"},
+        BILLS | {"parameters": []},
         BILLS | {"parameters": {"type": "object", "properties": {"a": {"pattern": "("}}}}, BILLS | {"description": ""},
         BILLS | {"parameters": {"type": "object", "properties": {"a": {"type": ["x"]}}}},
         BILLS | {"parameters": {"type": "object", "properties": {"a": {"maxLength": "9"}}}}, "x", None]
