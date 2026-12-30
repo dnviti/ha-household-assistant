@@ -1,5 +1,5 @@
 name: Household Assistant
-version: "0.1.0"
+version: "0.1.1"
 slug: household_assistant
 description: Archive and assistant of the household, used by the Household Assistant integration
 url: https://github.com/dnviti/ha-household-assistant

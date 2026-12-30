@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- New icon.
+
 ## 0.1.0
 
 First public version: chat, shared archive with undo, recipes, due dates with reminders, readings of Home Assistant, commands

@@ -74,7 +74,7 @@ Keep both files in a safe place: they hold the archive, the conversations and th
 
 ```bash
 docker run --rm -i -v household-assistant_data:/data -v household-assistant_secrets:/secrets \
-  ghcr.io/dnviti/household-assistant-server:0.1.0 tar -x -C / < household.tar
+  ghcr.io/dnviti/household-assistant-server:0.1.1 tar -x -C / < household.tar
 docker compose up -d db --wait
 docker compose exec -T db sh -c 'MYSQL_PWD="$(cat /secrets/db_password)" mariadb -uhousehold household' < household.sql
 docker compose up -d

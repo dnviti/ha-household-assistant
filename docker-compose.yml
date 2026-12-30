@@ -9,7 +9,7 @@ name: household-assistant
 services:
   # Makes token, certificate and database password the first time, then does nothing.
   setup:
-    image: ghcr.io/dnviti/household-assistant-server:0.1.0
+    image: ghcr.io/dnviti/household-assistant-server:0.1.1
     command: ["household-pairing", "--create"]
     network_mode: none
     healthcheck: { disable: true }
@@ -50,7 +50,7 @@ services:
       setup: { condition: service_completed_successfully }
 
   server:
-    image: ghcr.io/dnviti/household-assistant-server:0.1.0
+    image: ghcr.io/dnviti/household-assistant-server:0.1.1
     restart: unless-stopped
     stop_grace_period: 30s
     init: true

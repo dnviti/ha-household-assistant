@@ -1,3 +1,5 @@
+<img src="custom_components/household_assistant/brand/icon.png" alt="" width="96">
+
 # Household Assistant
 
 A shared memory for the household and an assistant for the home, inside Home Assistant.

@@ -118,7 +118,7 @@ says which field is wrong (for the config flow log; never contains keys).
 
 ```json
 {
-  "status": "ok", "api": 1, "version": "0.1.0", "configured": true, "database": true,
+  "status": "ok", "api": 1, "version": "0.1.1", "configured": true, "database": true,
   "provider": "mistral", "model": "mistral-5-flash", "fallback": "google", "last_fallback_reason": "",
   "processes": 1, "month_cost_usd": 0.42, "monthly_limit_usd": 10, "cameras": false
 }

@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 # The server and its database in one container. The Supervisor starts it as root: run.sh gives up root for both programs.
-ARG SERVER_IMAGE=ghcr.io/dnviti/household-assistant-server:0.1.0
+ARG SERVER_IMAGE=ghcr.io/dnviti/household-assistant-server:0.1.1
 FROM ${SERVER_IMAGE}
-ARG VERSION=0.1.0
+ARG VERSION=0.1.1
 ARG ARCH=amd64
 LABEL io.hass.type="app" io.hass.version="${VERSION}" io.hass.arch="${ARCH}" \
       org.opencontainers.image.title="Household Assistant"
