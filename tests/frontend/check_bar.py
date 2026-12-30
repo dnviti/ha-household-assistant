@@ -118,8 +118,10 @@ class Home:
                 answers.append(answer["result"])
         return answers
 
-    async def log_in(self) -> None:
+    async def log_in(self, process: asyncio.subprocess.Process) -> None:
         for _ in range(240):
+            if process.returncode is not None:
+                raise RuntimeError(f"Home Assistant stopped with code {process.returncode}")
             try:
                 async with self.session.get(f"{HA}/api/onboarding") as r:
                     if r.status == 200:
@@ -127,6 +129,8 @@ class Home:
             except OSError:
                 pass
             await asyncio.sleep(0.5)
+        else:
+            raise TimeoutError(f"Home Assistant does not answer on {HA}")
         client = {"client_id": f"{HA}/"}
 
         async def post(path: str, **options: object) -> dict:
@@ -843,10 +847,11 @@ async def main() -> None:
         process = await asyncio.create_subprocess_exec(
             sys.executable, "-m", "homeassistant", "-c", str(config), stdout=log, stderr=log,
             env={**os.environ, "PATH": f"{Path(sys.executable).parent}:{os.environ['PATH']}"})
+        failed = True
         try:
             async with ClientSession() as session, async_playwright() as pw:
                 home = Home(folder, session)
-                await home.log_in()
+                await home.log_in(process)
                 # Without this Home Assistant goes back to the standard port after a few minutes.
                 await home.ws({"type": "http/config/promote"})
                 for n in range(5):
@@ -863,6 +868,7 @@ async def main() -> None:
                 await check_commands(home, server, browser, screenshots)
                 await check_pages(home, server, browser, screenshots)
                 await browser.close()
+            failed = False
         finally:
             if process.returncode is None:
                 process.terminate()
@@ -870,11 +876,13 @@ async def main() -> None:
             await server.stop()
             log.close()
             written = (folder / "ha.log").read_text()
-            for line in written.splitlines():
-                if " ERROR " in line or "Traceback" in line:
-                    print(line[:300])
             for secret in (KEY, TOKEN):
                 assert secret not in written, "a secret in the log"
+            lines = written.splitlines()
+            if failed:
+                print("End of the log of Home Assistant:", *lines[-60:], sep="\n", flush=True)
+            else:
+                print(*(line[:300] for line in lines if " ERROR " in line or "Traceback" in line), sep="\n")
     print("bar: fine")
 
 
