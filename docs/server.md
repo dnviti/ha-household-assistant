@@ -82,6 +82,20 @@ docker compose up -d
 
 With the same secrets Home Assistant reconnects by itself.
 
+## Deleting everything
+
+- **App**: uninstalling it always deletes its data at once. Copies stay only in the backups of Home Assistant.
+- **Docker Compose**: `docker compose down` stops the server and keeps the data. In the folder of `docker-compose.yml`, this deletes archive,
+  conversations, attachments, token and certificate, and cannot be undone:
+
+  ```bash
+  docker compose down --volumes
+  ```
+
+  Delete the copies made for the [backup](#backup) too.
+
+Then remove the integration in **Settings > Devices & services**: it holds the keys of the providers.
+
 ## Loading entries from a file
 
 To fill the archive with what you already have, write a JSON file (its format is at the top of

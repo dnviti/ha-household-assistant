@@ -313,7 +313,7 @@ async def test_a_light_at_once_as_the_user_of_the_speaker(voice, speaker):
 
 @pytest.mark.parametrize(
     ("asked", "expected", "words"),
-    [((GATE, "open"), "turn_on", "way is clear"), ((DOOR, "unlock"), "unlock", "no longer locked"),
+    [((GATE, "open"), "turn_on", "way is clear"), ((DOOR, "unlock"), "unlock", "no longer be locked"),
      ((THERMOSTAT, "temperature", {"temperature": 26}), "set_temperature", "to 26 °C"),
      (("alarm_control_panel.home", "disarm"), "alarm_disarm", "without an alarm"),
      (("camera.yard", "turn_off"), "turn_off", "stop recording")],

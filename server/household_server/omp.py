@@ -75,9 +75,33 @@ IMAGE = re.compile(rb"blob:sha256:([0-9a-f]{64})")
 LASTING = {"credit", "invalid_key", "model_not_allowed"}
 
 
+def _adopt_session(folder: Path, work: Path) -> None:
+    """Makes the sessions of a conversation those of this working folder. OMP refuses to resume one born in another: it happens when
+    the data come from another installation, or when the temporary folder changes."""
+    for file in folder.glob("*.jsonl"):
+        lines = file.read_bytes().split(b"\n")
+        for n, line in enumerate(lines[:3]):  # the title may come before the header
+            try:
+                header = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(header, dict) and header.get("type") == "session" and header.get("cwd") != str(work):
+                lines[n] = json.dumps(header | {"cwd": str(work)}, ensure_ascii=False).encode()
+                incoming = file.with_suffix(".incoming")
+                incoming.write_bytes(b"\n".join(lines))
+                incoming.replace(file)
+                break
+
+
+def _set_aside(folder: Path) -> None:
+    """Sessions that cannot be resumed: they stay in the folder of the conversation, out of the way of a new one."""
+    for file in folder.glob("*.jsonl"):
+        file.replace(file.with_suffix(".jsonl-not-resumed"))
+
+
 def _images(folder: Path) -> set[str]:
     found = set()
-    for file in folder.rglob("*.jsonl"):
+    for file in folder.rglob("*.jsonl*"):
         try:
             with file.open("rb") as lines:
                 found.update(sha.decode() for line in lines for sha in IMAGE.findall(line))
@@ -102,6 +126,10 @@ def _remove_session(sessions: Path, conversation: str) -> None:
 
 class OmpError(Exception):
     """OMP died, is silent or refused a command."""
+
+
+class CommandRefused(OmpError):
+    """OMP is alive but does not run this command."""
 
 
 class ModelNotAllowed(OmpError):
@@ -263,7 +291,7 @@ class Process:
         finally:
             self._waiting.pop(key, None)
         if not answer.get("success"):
-            raise OmpError(f"command {kind} refused")
+            raise CommandRefused(f"command {kind} refused")
         return answer.get("data") or {}
 
     async def use_tools(self, tools: list[dict]) -> None:
@@ -272,24 +300,47 @@ class Process:
             await self.command("set_host_tools", tools=tools)
             self._tools = tools
 
-    async def open(self, conversation: str, rewind_from: str | None = None) -> None:
+    async def open(self, conversation: str, rewind_from: str | None = None) -> bool:
         """Ties the process to a conversation. When it changes, OMP leaves the earlier one completely.
 
+        False when OMP has no history of it: it is new, or its session was lost or cannot be resumed.
         With `rewind_from` it goes back to before the message that arrived from that instant: the fallback starts from a clean chat,
         without the question twice nor the answer left half way.
         """
+        resumed = True
         if self.conversation != conversation:
             self.conversation = None
             self.already_seen.clear()
-            await self.command(
-                "open_session", sessionDir=str(self._settings.sessions / "chat" / conversation), sessionId=conversation,
-                provider=self.model.provider, modelId=self.model.model)
+            resumed = await self._open_session(conversation)
             self.conversation = self.session = conversation
             if rewind_from:
                 await self._rewind(rewind_from)
             self.stats = await self.command("get_session_stats")
         while not self.events.empty():
             self.events.get_nowait()
+        return resumed
+
+    async def _open_session(self, conversation: str) -> bool:
+        folder = self._settings.sessions / "chat" / conversation
+
+        async def attempt() -> dict:
+            try:
+                return await self.command("open_session", sessionDir=str(folder), sessionId=conversation,
+                                          provider=self.model.provider, modelId=self.model.model)
+            except CommandRefused:  # a damaged file
+                return {"cancelled": True}
+
+        # `cancelled`: OMP kept the session it had, which is of someone else or empty.
+        if (r := await attempt()).get("cancelled"):
+            await asyncio.to_thread(_adopt_session, folder, (self._settings.temporary / "empty").resolve())
+            r = await attempt()
+            if r.get("cancelled"):
+                log.warning("OMP does not resume a session: it is set aside")
+                await asyncio.to_thread(_set_aside, folder)
+                r = await attempt()
+            if r.get("cancelled"):
+                raise OmpError("session not opened")
+        return bool(r.get("resumed"))
 
     async def _rewind(self, since: str) -> None:
         entries = (await self.command("get_entries")).get("entries") or []

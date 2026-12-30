@@ -19,7 +19,7 @@ from test_ha import ACCOUNTS, BILLS
 from test_speech import MP3, spent, voice  # noqa: F401
 from test_speech import connect as connect_voice
 
-from household_server.speaker import AFTER_INTERNET, AFTER_PRIVATE, PERMISSIONS, REFUSAL, Limits
+from household_server.speaker import AFTER_INTERNET, AFTER_PRIVATE, NEVER, PERMISSIONS, REFUSAL, Limits
 from household_server.tools import CAMERA_TOOLS, TOOLS
 
 ALL = tuple(PERMISSIONS)
@@ -88,7 +88,8 @@ async def test_personal_tools_never_aloud(house):
         return {}
 
     await house.configure()
-    assert await use(house, "accounts", {}, ha, tools=OFFERED) == (REFUSAL, True) and seen == []
+    assert await use(house, "accounts", {}, ha, tools=OFFERED) == (NEVER, True) and seen == []
+    assert "switched on" not in NEVER and "switched on" in REFUSAL  # there is no permission to switch on
     assert not (await use(house, "bills", {}, ha, tools=OFFERED))[1] and seen == ["bills"]
     assert await use(house, "bills", {}, ha, tools=OFFERED, permissions=["commands"]) == (REFUSAL, True)
     assert not (await use(house, "bin_days", {}, ha, tools=OFFERED, permissions=[]))[1] and seen == ["bills", "bin_days"]
@@ -122,8 +123,8 @@ async def test_off_means_off(house, mariadb, permissions):
 
 async def test_tools_of_others_never(house):
     await house.configure()
-    for name in ("read", "web_search", "weather__forecast"):
-        assert await use(house, name, {}) == (REFUSAL, True), name
+    for name, text in (("read", REFUSAL), ("web_search", REFUSAL), ("weather__forecast", NEVER)):
+        assert await use(house, name, {}) == (text, True), name
 
 
 async def test_only_the_allowed_ones_are_proposed(house):

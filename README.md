@@ -66,8 +66,8 @@ With the app, Home Assistant shows **Household Assistant** among the discovered 
 4. **Fallback** (optional): the other provider answers when the first one does not.
 5. **Preferences**: language of the household, reading voice, monthly limit in dollars, nightly tidy-up.
 
-**Assistant** and **Recipes** appear in the sidebar. For the ask bar, edit a dashboard, add a card and
-look for **Assistant bar**. Its editor has the text shown in the bar and, for masonry views where it is the first card, "Center below the
+**Assistant** and **Recipes** appear in the sidebar. For the ask bar, edit a dashboard, add a card,
+choose **By card** and look for **Assistant bar**. Its editor has the text shown in the bar and, for masonry views where it is the first card, "Center below the
 badges".
 
 ### Options
@@ -105,7 +105,7 @@ their permissions count and their name is in the logbook.
 - **Nothing is repeated by itself.** It says "done" only when the new state was read, otherwise "sent".
 
 From a speaker, nobody knows who is talking. So it only sees entities exposed to Assist, each speaker has its own switches, and confirming
-takes the whole phrase "yes, I confirm".
+takes the whole phrase "yes, I confirm". Lights made with a template ask too, because what they really move cannot be seen.
 
 ## Privacy: what leaves the house, and to whom
 
@@ -123,6 +123,7 @@ takes the whole phrase "yes, I confirm".
   look like codes or passwords are removed first. This is a check on names and shapes: it recognises the common ones, not all of them.
 - Every person only sees their own conversations and what they can see in Home Assistant. **The archive is shared by everybody.**
 - Read the terms of your provider about the use of your data: models in preview may not allow you to opt out of data collection.
+- To delete everything when you stop using it, see [Deleting everything](docs/server.md#deleting-everything).
 - No telemetry. The diagnostics you can download for a bug report hold no keys, addresses or names.
 
 ## Troubleshooting

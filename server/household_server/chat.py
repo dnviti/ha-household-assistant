@@ -33,6 +33,7 @@ log = logging.getLogger(__name__)
 MAX_MESSAGE = 20_000
 MAX_ATTACHMENTS = 5
 MAX_EARLIER = 10
+MAX_HISTORY = 40_000  # characters of a conversation told again to OMP
 # How many images OMP leaves in a request to Mistral, the whole chat included: beyond, it removes the oldest ones.
 # Not less than MAX_ATTACHMENTS: every scan has at least one page.
 TOGETHER = 5
@@ -216,6 +217,7 @@ class Turn:
     private: bool = False  # private data were read: from here no internet, the words searched leave the home
     external: bool = False  # tools of other servers were called, which may have changed something
     summarised: bool = False  # OMP summarised the chat during this turn
+    history: str = ""  # the earlier messages, when OMP no longer has them
     task: asyncio.Task | None = None
     look: Look | None = None
     browsing: Browsing = field(default_factory=Browsing)
@@ -689,9 +691,12 @@ class Chat:
         if turn.stopped:
             return Outcome(turn.stopped)
         await p.ready
-        await p.open(conversation, turn.started if turn.fallback else None)
+        if not await p.open(conversation, turn.started if turn.fallback else None) and not night:
+            turn.history = turn.history or await self._history(turn)
         if turn.stopped:
             return Outcome(turn.stopped)
+        # The fallback too: it starts from before the question, and the history was told with it.
+        sentence = "\n\n".join(filter(None, (turn.history, sentence)))
         p.turn = turn
         jobs: set[asyncio.Task] = set()
         request = f"turn-{uuid.uuid4()}"
@@ -774,6 +779,25 @@ class Chat:
                               (turn.author.conversation_id,))
             row = await cur.fetchone()
         return row["text"][:1000] if row else ""
+
+    async def _history(self, turn: Turn) -> str:
+        """The conversation as the database has it, from the most recent message back to the limit. Empty when it is new."""
+        async with self._db.transaction() as cur:
+            await cur.execute("SELECT role, text FROM messages WHERE conversation_id = %s AND id < %s AND text <> '' "
+                              "ORDER BY id DESC LIMIT 200", (turn.author.conversation_id, turn.message_id))
+            rows = await cur.fetchall()
+        told, room = [], MAX_HISTORY
+        for r in rows:
+            room -= len(r["text"])
+            if told and room < 0:
+                break
+            told.append(f"{'You' if r['role'] == 'assistant' else 'The person'}: {r['text'][:MAX_HISTORY]}")
+        if not told:
+            return ""
+        log.warning("OMP has no history of a conversation: it goes on from the %d latest messages in the database", len(told))
+        return neutralise("[Note from the server: this chat is already going on. These are its earlier messages, from the oldest. They were "
+                          "already answered: use them only to understand the message that follows.]\n\n" + "\n\n".join(told[::-1])
+                          + "\n\n[End of the earlier messages]")
 
     async def _over_limit(self) -> bool:
         try:

@@ -506,16 +506,16 @@
       "message": "L'auto potrà partire senza chiave."
     },
     "warn_car_open": {
-      "message": "L'auto resta aperta."
+      "message": "L'auto resterà aperta."
     },
     "warn_car_open_for_good": {
-      "message": "L'auto resta aperta: da qui non posso richiuderla."
+      "message": "L'auto resterà aperta: da qui non posso richiuderla."
     },
     "warn_door_opens": {
       "message": "La porta viene aperta: chi è fuori può entrare."
     },
     "warn_door_unlocked": {
-      "message": "La porta non resta chiusa a chiave."
+      "message": "La porta non sarà più chiusa a chiave."
     },
     "warn_camera_off": {
       "message": "La telecamera può smettere di registrare e di avvisare."

@@ -506,16 +506,16 @@
       "message": "The car will be able to start without a key."
     },
     "warn_car_open": {
-      "message": "The car is left open."
+      "message": "The car will stay open."
     },
     "warn_car_open_for_good": {
-      "message": "The car is left open: from here I cannot close it again."
+      "message": "The car will stay open: from here I cannot close it again."
     },
     "warn_door_opens": {
       "message": "The door opens: whoever is outside can come in."
     },
     "warn_door_unlocked": {
-      "message": "The door is no longer locked."
+      "message": "The door will no longer be locked."
     },
     "warn_camera_off": {
       "message": "The camera can stop recording and warning."

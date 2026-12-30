@@ -22,7 +22,11 @@ Everything is in the data folder of the app: database, attachments, conversation
 it. The app stops for a few seconds during the backup, so that the copy is consistent. Restoring the backup brings everything back, and
 the integration reconnects by itself.
 
-Uninstalling the app and its data deletes the archive.
+## Deleting everything
+
+Uninstalling the app **always** deletes its data at once: archive, conversations, attachments and token. If you may need them again, make a
+backup first. To leave no trace, also remove the integration in **Settings > Devices & services**, and delete the Home Assistant backups that
+include the app: they still hold a copy.
 
 ## Network
 

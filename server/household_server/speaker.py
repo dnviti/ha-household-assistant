@@ -29,6 +29,8 @@ _EDITING = {"save_entry", "update_entry", "record_event", "set_due_date", "link_
 _CAMERAS = {"camera_events", "camera_look", "camera_status"}
 REFUSAL = ("Not allowed to this speaker: say that it is done from the phone, or that it must be switched on in the permissions of the "
            "speaker in Home Assistant.")
+# Personal tools of other integrations, other MCP servers: no switch opens them, so none must be suggested.
+NEVER = "This works only in the chat, never aloud, and no permission of the speaker changes it: say that it is done from the chat."
 AFTER_INTERNET = ("The internet was already read in this message: cameras and private data are no longer looked at, and the archive only "
                   "takes additions. Tell the person to ask for it with a separate question.")
 AFTER_PRIVATE = ("Private data were already read in this message: the internet is no longer used, because the words searched leave the "
@@ -81,7 +83,10 @@ class Limits:
 
     def refusal(self, name: str) -> str:
         """Why this tool is not there now."""
-        return AFTER_INTERNET if self.read_internet and name in Limits(self.permissions, self.offered).tools else REFUSAL
+        if self.read_internet and name in Limits(self.permissions, self.offered).tools:
+            return AFTER_INTERNET
+        with_a_switch = Limits(frozenset(PERMISSIONS), self.offered).tools | {"read", "web_search"}
+        return REFUSAL if name in with_a_switch else NEVER
 
     def mark(self, name: str, r) -> None:
         """To call with every result the model will read."""

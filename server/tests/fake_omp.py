@@ -87,6 +87,8 @@ def turn(f):
     state["abort"].clear()
     send(type="response", id=f["id"], command="prompt", success=True)
     text = f["message"]
+    if not os.path.exists(session()):
+        append(session(), {"type": "session", "id": state["id"], "cwd": os.getcwd()})
     append(session(), {"type": "message", "id": f["id"], "message": {"role": "user"}, "timestamp": now()})
     found = re.search(r"FAKE:([\[{].*[\]}])", text)
     steps = json.loads(found[1]) if found else [["text", "echo: " + text]]
@@ -164,7 +166,17 @@ for line in sys.stdin:
     elif kind == "set_host_tools":
         state["tools"] = [s["name"] for s in f["tools"]]
     elif kind == "open_session":
-        state["folder"] = f["sessionDir"]
+        # Like the real one: a session born in another folder is not opened, and the earlier one stays.
+        file = f["sessionDir"] + "/entries.jsonl"
+        resumed = os.path.exists(file)
+        if resumed:
+            with open(file) as d:
+                header = json.loads(d.readline())
+        if resumed and (header["cwd"] != os.getcwd() or header.get("broken")):
+            data = {"cancelled": True, "resumed": False}
+        else:
+            state["folder"], state["id"] = f["sessionDir"], f["sessionId"]
+            data = {"cancelled": False, "resumed": resumed}
     elif kind == "get_state":
         data = {"model": {"cost": {"input": 0 if any("no-price" in a for a in sys.argv) else 1.5}}}
     answer = json.dumps({"type": "response", "id": f["id"], "command": kind, "success": True, "data": data})
