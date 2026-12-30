@@ -154,7 +154,10 @@ class House:
 
     def diary(self):
         file = self.folder / "omp" / "diary.jsonl"
-        return [json.loads(r) for r in file.read_text().splitlines()] if file.exists() else []
+        if not file.exists():
+            return []
+        # The last line may still be arriving: only the complete ones.
+        return [json.loads(line) for line in file.read_text().split("\n")[:-1]]
 
     def results(self):
         return [x["result"] for x in self.diary() if "result" in x]

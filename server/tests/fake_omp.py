@@ -41,9 +41,17 @@ def session():
     return state["folder"] + "/entries.jsonl"
 
 
+def append(file, line):
+    """In one write: several processes share the diary, and the tests read it meanwhile."""
+    fd = os.open(file, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    try:
+        os.write(fd, (json.dumps(line) + "\n").encode())
+    finally:
+        os.close(fd)
+
+
 def note(**f):
-    with open(diary, "a") as d:
-        d.write(json.dumps({"pid": os.getpid(), **f}) + "\n")
+    append(diary, {"pid": os.getpid(), **f})
 
 
 def end_message(cost):
@@ -79,8 +87,7 @@ def turn(f):
     state["abort"].clear()
     send(type="response", id=f["id"], command="prompt", success=True)
     text = f["message"]
-    with open(session(), "a") as d:
-        d.write(json.dumps({"type": "message", "id": f["id"], "message": {"role": "user"}, "timestamp": now()}) + "\n")
+    append(session(), {"type": "message", "id": f["id"], "message": {"role": "user"}, "timestamp": now()})
     found = re.search(r"FAKE:([\[{].*[\]}])", text)
     steps = json.loads(found[1]) if found else [["text", "echo: " + text]]
     if isinstance(steps, dict):
